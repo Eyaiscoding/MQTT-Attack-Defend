@@ -10,6 +10,9 @@ services:
     image: eclipse-mosquitto:2.0.23
     volumes:
       - broker-logs:/mosquitto/log
+    # Both broker configs disable persistence. Keep the image's data mount ephemeral.
+    tmpfs:
+      - /mosquitto/data
     logging:
       options:
         max-size: "5m"

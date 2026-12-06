@@ -30,7 +30,8 @@
 
 ## Checklist priorisée
 
-1. **P0** — Contrat, brokers, dashboard SQLite, simulateur et intégration locale. Consulter le [journal de vérification](test-results.md) pour les écarts restants.
-2. **P1** — Confirmer le Pi, la disponibilité de l’ESP32, le DNS ou l’IP et le SAN, puis installer la PKI finale. Valider les deux modes sur le montage et collecter les preuves de transport.
-3. **P1** — Intégrer les résultats confirmés, figures et limitations dans le rapport commun IEEE. Vérifier les métriques et annexes avec Eya.
-4. **P2** — Répéter la démonstration, enregistrer les prises, finaliser l’affiche et monter la vidéo.
+- [x] **P0, Windows natif.** Contrat, brokers, dashboard SQLite, simulateur et recette locale. Trois suites complètes ont réussi après stabilisation du refus TLS et extension de la matrice ACL et des tests dashboard. [Résultats Windows](test-results.md)
+- [x] **P0, Docker.** Les deux piles Compose ont été lancées et testées sur le moteur Linux de Docker Desktop sous Windows. Montages mTLS, historique après recréation, retours ON/OFF, journaux et fermeture de 1883 en mode durci vérifiés. [Recette Compose](test-results.md)
+- [ ] **P1, matériel.** Confirmer le Pi, l’ESP32, l’adresse et le SAN. Installer la PKI d’Eya, vérifier les deux firmwares, les mesures et le relais, puis collecter les preuves réseau et série. [Checklist de séance](hardware-checklist.md)
+- [ ] **P1, rapport commun.** Confirmer les séries instrumentées d’Eya et corriger l’export des CSV avant citation. Intégrer les figures vérifiées et paginer dans le gabarit IEEE.
+- [ ] **P2, remise.** Transférer les captures, clips et journaux exclus de Git. Insérer les éléments matériels, terminer le poster et monter la vidéo de trois minutes. [Inventaire exact](evidence-inventory.md)

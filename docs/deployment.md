@@ -1,6 +1,6 @@
 # Déployer sur Raspberry Pi OS
 
-Procédure prévue pour Raspberry Pi OS Lite 64 bits, Docker Engine avec Compose v2, Python 3, Bash et OpenSSL. Les manipulations matérielles sont à valider avec le Pi et l’ESP32. Pour la documentation d’installation du moteur, suivre [Docker Engine sur Debian](https://docs.docker.com/engine/install/debian/).
+Procédure prévue pour Raspberry Pi OS Lite 64 bits, Docker Engine avec Compose v2, Python 3, Bash et OpenSSL. La recette des conteneurs a été exécutée avec le moteur Linux de Docker Desktop sous Windows et un ESP32 simulé. Les manipulations matérielles et le déploiement sur le Pi restent à valider. [Résultats Compose](test-results.md) · [Installation de Docker Engine sur Debian](https://docs.docker.com/engine/install/debian/)
 
 ## Réseau du TP
 
@@ -44,12 +44,12 @@ Si `openssl verify -x509_strict` indique que la CA n’a pas de `keyUsage`, fair
 export LAB_BIND_IP=192.168.1.100  # remplacer par l’IP du Pi sur le réseau isolé
 export DEVICE_SOURCE=hardware
 export MQTT_CERT_DIR=./.local/hardware-pki
-docker compose -f compose.yaml -f compose.hardened.yaml up -d --build
+docker compose -f compose.yaml -f compose.hardened.yaml up -d --build --wait --wait-timeout 60 broker dashboard
 docker compose -f compose.yaml -f compose.hardened.yaml ps
 docker compose -f compose.yaml -f compose.hardened.yaml logs --tail=50 broker dashboard
 ```
 
-Depuis le poste opérateur, ouvrir le tunnel, remplacer l’hôte et l’utilisateur si besoin, et accéder à <http://127.0.0.1:8000/> avec le compte opérateur. Le volume Web conserve les historiques. Le volume des journaux sert à l’audit. Planifier sa rotation si le Pi reste actif après la démonstration.
+Depuis le poste opérateur, ouvrir le tunnel, remplacer l’hôte et l’utilisateur si besoin, et accéder à <http://127.0.0.1:8000/> avec le compte opérateur. Les volumes nommés conservent SQLite et le journal avec `docker compose down`. Les deux configurations Mosquitto désactivent la persistance interne et montent `/mosquitto/data` en mémoire pour éviter les volumes anonymes à chaque lancement. Planifier la rotation du journal si le Pi reste actif après la démonstration.
 
 ```bash
 ssh -N -L 127.0.0.1:8000:127.0.0.1:8000 pi@192.168.1.100
@@ -57,13 +57,20 @@ ssh -N -L 127.0.0.1:8000:127.0.0.1:8000 pi@192.168.1.100
 
 Le nom `mqtt.projet4.local` est un alias interne à Compose pour le dashboard et doit être couvert par le certificat. Le firmware pointe vers l’adresse configurée avec Eya et valide ce SAN ou celui de son IP. Flasher le firmware correspondant, observer l’établissement de connexion et attendre le premier relevé. Exécuter une commande légitime et comparer retour MQTT, moniteur série et état physique.
 
+```bash
+docker compose -f compose.yaml -f compose.hardened.yaml port broker 8883
+docker compose -f compose.yaml -f compose.hardened.yaml exec -T broker netstat -lnt
+```
+
+Comparer la publication à `LAB_BIND_IP:8883`. Le test Windows a observé les sockets MQTT du conteneur uniquement sur 8883 et aucun listener hôte sur 1883 pendant le mode durci. Refaire cette vérification sur le Pi et confirmer depuis le poste opérateur que 8883 est accessible sur le réseau de TP, tandis que 1883 reste inaccessible.
+
 ## Référence de TP et changement de mode
 
 Arrêter le mode actif avec son fichier Compose, sans `-v` pour garder les volumes. Pour la référence, utiliser l’interface privée du TP et le firmware Phase 1. Répéter la même vérification fonctionnelle puis fermer immédiatement le port de référence en arrêtant le mode.
 
 ```bash
 docker compose -f compose.yaml -f compose.hardened.yaml down
-docker compose -f compose.yaml -f compose.vulnerable.yaml up -d --build
+docker compose -f compose.yaml -f compose.vulnerable.yaml up -d --build --wait --wait-timeout 60 broker dashboard
 docker compose -f compose.yaml -f compose.vulnerable.yaml logs --tail=50 broker
 docker compose -f compose.yaml -f compose.vulnerable.yaml down
 ```

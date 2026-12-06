@@ -23,6 +23,6 @@ flowchart TB
 
 Pour le schéma détaillé, reprendre les frontières de [l’architecture](architecture.md). Utiliser une couleur et des libellés distincts pour chaque transport. Laisser la légende « logiciel simulé » près de toute preuve issue des tests. Conserver un texte lisible à un mètre et une seule idée par encadré.
 
-**Preuves prêtes pour la mise en page.** Référence WSL2 : 26 trames MQTT décodées sur 54. Durci WSL2 : 35 trames TLS sur 63, aucune trame MQTT décodée, TLS 1.3 négocié. Les deux parcours légitimes et le refus d’écriture côté dashboard ont été validés avec le simulateur. [Captures, extraits et journal](../wireshark-captures/README.md)
+**Preuves prêtes pour la mise en page.** La trace de référence WSL2 compte 26 trames MQTT décodées sur 54. La trace durcie compte 35 trames TLS sur 63, zéro trame MQTT décodée et une négociation en TLS 1.3. La recette logicielle vérifie les droits des deux rôles et montre qu’une commande refusée ne change pas l’état du relais simulé. Présenter l’extrait du journal comme preuve d’autorisation issue d’un essai distinct. [Captures et extraits](../wireshark-captures/README.md)
 
-**À intégrer avec Eya.** Photo du montage, figures ESP32 avec données brutes, légende du réseau de TP et résultats instrumentés. Vérifier les cohérences avec l’édition finale du rapport.
+**À intégrer avec Eya.** Photo du montage, figures ESP32 de latence, RAM et énergie avec données brutes, légende du réseau de TP et traces physiques. Vérifier que les mentions et valeurs correspondent à l’édition finale du rapport. [Inventaire et pièces matérielles attendues](evidence-inventory.md)
