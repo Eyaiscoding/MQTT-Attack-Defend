@@ -1,4 +1,4 @@
-################################################################################
+﻿################################################################################
 # PKI Certificate Generation Script for MQTT IoT Security Project (PowerShell)
 # 
 # Project: SUP'COM MIT Project 4 - MQTT Attack & Defense
@@ -69,7 +69,7 @@ Write-Host "[STEP 1/4] Generating Root Certificate Authority (CA)..." -Foregroun
 # Generate self-signed CA certificate
 & openssl req -new -x509 -days $DAYS_CA -key ca.key -out ca.crt `
   -subj "/C=$COUNTRY/ST=$STATE/L=$CITY/O=$ORG/OU=$OU/CN=MQTT-CA-Root" `
-  -extensions v3_ca 2>$null
+  -extensions v3_ca -addext "keyUsage = critical, keyCertSign, cRLSign" 2>$null
 
 Write-Host "✓ CA certificate generated: ca.crt (valid for $DAYS_CA days)" -ForegroundColor Green
 Write-Host "✓ CA private key: ca.key`n" -ForegroundColor Green
@@ -99,6 +99,7 @@ OU = $OU
 CN = mqtt.projet4.local
 
 [v3_req]
+basicConstraints = critical,CA:FALSE
 keyUsage = keyEncipherment, dataEncipherment, digitalSignature
 extendedKeyUsage = serverAuth
 subjectAltName = @alt_names
@@ -137,6 +138,12 @@ Write-Host "[STEP 3/4] Generating ESP32 Client Certificate..." -ForegroundColor 
 
 $CLIENT_CN = "esp32-node-01"
 
+@'
+basicConstraints = critical,CA:FALSE
+keyUsage = critical,digitalSignature
+extendedKeyUsage = clientAuth
+'@ | Out-File -FilePath client_auth.cnf -Encoding ASCII
+
 # Generate client private key
 & openssl genrsa -out esp32-client.key 2048 2>$null
 
@@ -146,7 +153,7 @@ $CLIENT_CN = "esp32-node-01"
 
 # Sign client certificate with CA
 & openssl x509 -req -in esp32-client.csr -CA ca.crt -CAkey ca.key `
-  -CAcreateserial -out esp32-client.crt -days $DAYS_CERTS 2>$null
+  -CAcreateserial -out esp32-client.crt -days $DAYS_CERTS -extfile client_auth.cnf 2>$null
 
 # Clean up
 Remove-Item esp32-client.csr -Force
@@ -172,10 +179,10 @@ $DASHBOARD_CN = "dashboard-01"
 
 # Sign dashboard client certificate with CA
 & openssl x509 -req -in dashboard-client.csr -CA ca.crt -CAkey ca.key `
-  -CAcreateserial -out dashboard-client.crt -days $DAYS_CERTS 2>$null
+  -CAcreateserial -out dashboard-client.crt -days $DAYS_CERTS -extfile client_auth.cnf 2>$null
 
 # Clean up
-Remove-Item dashboard-client.csr, ca.srl -Force -ErrorAction SilentlyContinue
+Remove-Item dashboard-client.csr, ca.srl, client_auth.cnf -Force -ErrorAction SilentlyContinue
 
 Write-Host "✓ Dashboard client certificate generated: dashboard-client.crt" -ForegroundColor Green
 Write-Host "✓ Dashboard client private key: dashboard-client.key" -ForegroundColor Green
@@ -188,27 +195,27 @@ Write-Host "  Common Name: $DASHBOARD_CN`n"
 Write-Host "[VERIFICATION] Verifying certificate chain...`n" -ForegroundColor Yellow
 
 # Verify server certificate against CA
-$serverVerify = & openssl verify -CAfile ca.crt server.crt 2>&1
+$serverVerify = & openssl verify -x509_strict -purpose sslserver -CAfile ca.crt server.crt 2>&1
 if ($LASTEXITCODE -eq 0) {
     Write-Host "✓ Server certificate: VALID" -ForegroundColor Green
 } else {
-    Write-Host "✗ Server certificate: INVALID" -ForegroundColor Red
+    throw "Server certificate failed strict verification: $serverVerify"
 }
 
 # Verify ESP32 client certificate against CA
-$esp32Verify = & openssl verify -CAfile ca.crt esp32-client.crt 2>&1
+$esp32Verify = & openssl verify -x509_strict -purpose sslclient -CAfile ca.crt esp32-client.crt 2>&1
 if ($LASTEXITCODE -eq 0) {
     Write-Host "✓ ESP32 client certificate: VALID" -ForegroundColor Green
 } else {
-    Write-Host "✗ ESP32 client certificate: INVALID" -ForegroundColor Red
+    throw "ESP32 client certificate failed strict verification: $esp32Verify"
 }
 
 # Verify dashboard client certificate against CA
-$dashboardVerify = & openssl verify -CAfile ca.crt dashboard-client.crt 2>&1
+$dashboardVerify = & openssl verify -x509_strict -purpose sslclient -CAfile ca.crt dashboard-client.crt 2>&1
 if ($LASTEXITCODE -eq 0) {
     Write-Host "✓ Dashboard client certificate: VALID`n" -ForegroundColor Green
 } else {
-    Write-Host "✗ Dashboard client certificate: INVALID`n" -ForegroundColor Red
+    throw "Dashboard client certificate failed strict verification: $dashboardVerify"
 }
 
 ################################################################################

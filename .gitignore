@@ -134,6 +134,19 @@ __pycache__/
 venv/
 env/
 ENV/
+.venv/
+.pytest_cache/
+!dashboard/requirements.txt
+
+# Local broker material, web credentials and SQLite databases
+/.local/
+/.env
+/pki/certs/
+/firmware-hardened/src/certs.h
+*.csr
+*.srl
+*.sqlite3*
+/wireshark-captures/evidence/
 
 # ===========================
 # Node.js (if using MQTT dashboard tools)

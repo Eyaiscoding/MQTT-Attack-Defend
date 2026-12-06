@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Chaîne MQTT · Projet 4</title>
+  <link rel="stylesheet" href="/app.css">
+  <script src="/app.js" defer></script>
+</head>
+<body>
+  <header class="top">
+    <div class="navigation">
+      <a href="/" class="brand">SUP’COM <span>·</span> Projet 4</a>
+      <nav aria-label="Navigation"><a href="#mesures">Mesures</a><a href="#journal">Journal</a></nav>
+    </div>
+  </header>
+  <main>
+    <div class="heading">
+      <div><h1>Chaîne MQTT</h1><p>Supervision du capteur et du relais</p></div>
+      <div class="connection" id="connection" role="status">Connexion au tableau de bord…</div>
+    </div>
+    <p class="error" id="page-error" role="alert" hidden></p>
+
+    <dl class="overview" aria-label="État de la plateforme">
+      <div><dt>Mode et transport</dt><dd id="mode">—</dd><dd class="detail" id="transport">—</dd></div>
+      <div><dt>Source des mesures</dt><dd id="source">—</dd><dd class="detail" id="device">—</dd></div>
+      <div><dt>Dernière mesure reçue</dt><dd id="seen">—</dd><dd class="detail" id="announcement">—</dd></div>
+    </dl>
+
+    <div class="main-grid">
+      <section id="mesures" aria-labelledby="mesures-title">
+        <h2 id="mesures-title">Mesures</h2>
+        <div class="measurements">
+          <article class="card">
+            <h3>Température</h3>
+            <p class="metric"><span id="temperature">—</span><span class="unit">°C</span></p>
+            <canvas id="temp-chart" aria-label="Évolution de la température en degrés Celsius" role="img"></canvas>
+          </article>
+          <article class="card">
+            <h3>Humidité</h3>
+            <p class="metric"><span id="humidity">—</span><span class="unit">%</span></p>
+            <canvas id="hum-chart" aria-label="Évolution de l’humidité relative" role="img"></canvas>
+          </article>
+        </div>
+        <p class="detail" id="history-info">Chargement de l’historique…</p>
+      </section>
+
+      <section aria-labelledby="relay-title">
+        <h2 id="relay-title">Relais / LED</h2>
+        <div class="card relay">
+          <dl>
+            <div><dt>Dernier état rapporté</dt><dd id="reported">—</dd></div>
+            <div><dt>Commande demandée</dt><dd id="requested">—</dd></div>
+          </dl>
+          <div class="controls">
+            <button type="button" value="ON" disabled>Allumer</button>
+            <button type="button" value="OFF" class="secondary" disabled>Éteindre</button>
+          </div>
+          <p class="detail" id="relay-message" role="status">En attente du broker et d’une mesure récente.</p>
+        </div>
+      </section>
+    </div>
+
+    <section id="journal" aria-labelledby="log-title">
+      <div class="section-heading">
+        <h2 id="log-title">Journal Mosquitto</h2>
+        <label>Événements
+          <select id="log-filter">
+            <option value="all">Tous</option><option value="accepted">Connexions</option>
+            <option value="rejected">Refus</option><option value="disconnect">Déconnexions</option>
+          </select>
+        </label>
+      </div>
+      <div class="card table-wrap">
+        <table>
+          <thead><tr><th scope="col">Horodatage (UTC)</th><th scope="col">Événement</th><th scope="col">Message du broker</th></tr></thead>
+          <tbody id="log-events"></tbody>
+        </table>
+        <p class="detail empty" id="log-empty">Chargement du journal…</p>
+      </div>
+    </section>
+  </main>
+</body>
+</html>

@@ -1,0 +1,6 @@
+**
+!dashboard/
+!dashboard/*.py
+!dashboard/requirements.txt
+!dashboard/web/
+!dashboard/web/*
