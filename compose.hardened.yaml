@@ -1,0 +1,46 @@
+x-ca: &ca
+  type: bind
+  source: ${MQTT_CERT_DIR:-./.local/dev-pki}/ca.crt
+  target: /mosquitto/config/tls/ca.crt
+  read_only: true
+  bind:
+    create_host_path: false
+services:
+  broker:
+    ports:
+      - "${LAB_BIND_IP:-127.0.0.1}:8883:8883"
+    volumes:
+      - ./broker-hardened/mosquitto.conf:/mosquitto/config/mosquitto.conf:ro
+      - ./broker-hardened/acl.conf:/mosquitto/config/acl.conf:ro
+      - *ca
+      - <<: *ca
+        source: ${MQTT_CERT_DIR:-./.local/dev-pki}/server.crt
+        target: /mosquitto/config/tls/server.crt
+      - <<: *ca
+        source: ${MQTT_CERT_DIR:-./.local/dev-pki}/server.key
+        target: /mosquitto/config/tls/server.key
+  dashboard:
+    environment:
+      MQTT_MODE: hardened
+      MQTT_CERT_DIR: /mosquitto/config/tls
+      BROKER_LOG: /broker-logs/hardened.log
+    volumes:
+      - *ca
+      - <<: *ca
+        source: ${MQTT_CERT_DIR:-./.local/dev-pki}/dashboard-client.crt
+        target: /mosquitto/config/tls/dashboard-client.crt
+      - <<: *ca
+        source: ${MQTT_CERT_DIR:-./.local/dev-pki}/dashboard-client.key
+        target: /mosquitto/config/tls/dashboard-client.key
+  simulator:
+    environment:
+      MQTT_MODE: hardened
+      MQTT_CERT_DIR: /mosquitto/config/tls
+    volumes:
+      - *ca
+      - <<: *ca
+        source: ${MQTT_CERT_DIR:-./.local/dev-pki}/esp32-client.crt
+        target: /mosquitto/config/tls/esp32-client.crt
+      - <<: *ca
+        source: ${MQTT_CERT_DIR:-./.local/dev-pki}/esp32-client.key
+        target: /mosquitto/config/tls/esp32-client.key
