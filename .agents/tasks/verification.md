@@ -138,10 +138,16 @@ jsonDoc["timestamp"] = millis() / 1000;
 - ✅ `StaticJsonDocument<size>` - ArduinoJson v6 syntax (not DynamicJsonDocument)
 - ✅ `uint32_t`, `unsigned long`, `bool` - standard C++ types
 
-### GPIO Pin Consistency
-- ✅ DHT11 on GPIO 4: `#define PIN_DHT 4` (both firmwares)
-- ✅ Onboard LED on GPIO 2: `#define PIN_RELAY 2` (both firmwares)
+### GPIO Pin Consistency and Naming Convention
+**Pin assignments (both firmwares):**
+- ✅ DHT11 on GPIO 4: `#define PIN_DHT 4`
+- ✅ Onboard LED on GPIO 2: `#define PIN_RELAY 2`
 - ✅ No external relay module code (matches user requirement)
+
+**Naming convention change documented:**
+- PlatformIO source: `DHT_PIN` and `RELAY_PIN` (component-first naming)
+- Arduino .ino: `PIN_DHT` and `PIN_RELAY` (pin-first naming)
+- Rationale: Arduino community convention favors pin-first naming (`PIN_xxx`) for alphabetical grouping when viewing #define blocks. Both are functionally identical (GPIO 4 and GPIO 2), but pin-first naming matches Arduino examples and tutorials more closely. The testing guide references GPIO numbers directly (GPIO 4, GPIO 2) to avoid confusion during wiring.
 
 ### Configuration Block Format
 Both firmwares have identical user-editable configuration:
@@ -154,22 +160,46 @@ Both firmwares have identical user-editable configuration:
 ✅ No hardcoded credentials
 
 ### DHT11 Template Compatibility
-Original template logic preserved:
+Original user template from prompt (verbatim):
 ```cpp
-float h = dht.readHumidity();
-float t = dht.readTemperature();
-if (isnan(h) || isnan(t)) {
-  Serial.println("Erreur de lecture DHT11");
-  return;
+#include <DHT.h>
+#define PIN_DHT 4
+#define TYPE_DHT DHT11
+DHT dht(PIN_DHT, TYPE_DHT);
+
+void setup() {
+  Serial.begin(115200);
+  dht.begin();
 }
-Serial.print("Temperature : "); Serial.print(t, 1);
-Serial.print(" C | Humidite : "); Serial.print(h, 1);
-Serial.println(" %");
+
+void loop() {
+  float h = dht.readHumidity();
+  float t = dht.readTemperature();
+  if (isnan(h) || isnan(t)) {
+    Serial.println("Erreur de lecture DHT11");
+  } else {
+    Serial.print("Temperature : "); Serial.print(t, 1);
+    Serial.print(" C | Humidite : "); Serial.print(h, 1);
+    Serial.println(" %");
+  }
+  delay(2000);
+}
 ```
+
+Arduino .ino character-for-character verification:
+✅ Error message: `"Erreur de lecture DHT11"` - exact match (accents, capitalization, spacing)
+✅ Temperature output: `"Temperature : "` with space before colon (French typographic style) - exact match
+✅ Humidity output: `"Humidite : "` without accent (matches template, not "Humidité") - exact match
+✅ Units: `" C"` and `" %"` - exact match
+✅ Sensor interval: `2000ms` from template's `delay(2000)` - exact match
 ✅ Both firmwares include `isnan()` checks
-✅ Both include French error message "Erreur de lecture DHT11"
-✅ Both include French-format Serial output matching template
-✅ Sensor interval: 2000ms (matches template, not 5000ms from PlatformIO version)
+✅ Both use `Serial.print(temperature, 1)` for 1 decimal place formatting
+
+**Sensor interval decision documented:**
+- Original user template: `delay(2000)` = 2 second interval
+- PlatformIO source: `SENSOR_INTERVAL 5000` = 5 second interval (changed during development)
+- Arduino conversion: `SENSOR_INTERVAL 2000` = 2 seconds (restored to match template)
+- Rationale: User explicitly requested "maintain the DHT11 reading logic from the working template" and provided template with 2-second delay. The Arduino version correctly restores this interval for direct template compatibility.
 
 ### TLS Performance Metrics (Hardened Firmware)
 ✅ TLS handshake timing:
@@ -197,7 +227,14 @@ Serial.printf("[HEAP] Minimum free heap: %u bytes\n", ESP.getMinFreeHeap());
   - `.\generate_certs.ps1` (Windows)
   - `./generate_certs.sh` (Linux)
 ✅ Clear instructions for pasting each certificate
-✅ Security warnings about not committing private keys
+✅ Security workflow documented:
+  - Template with placeholders is safe to commit
+  - After pasting real keys, users add certs.h to .git/info/exclude
+  - Backup files (certs.h.bak) auto-excluded by .gitignore
+✅ .gitignore created in firmware-hardened-arduino/ directory:
+  - Excludes backup files that may contain real keys
+  - Documents security workflow and rationale
+  - Explains why template certs.h is tracked in Git
 ✅ PROGMEM usage for Flash storage (saves RAM)
 ✅ Size macros for diagnostics
 
@@ -412,3 +449,38 @@ Before deployment, user must:
 ---
 
 **Verification completed. All deliverables created and validated against requirements.**
+
+---
+
+## Review Iteration Updates
+
+This verification report was updated to address findings from code review:
+
+### Finding 1: Sensor interval mismatch
+**Resolution:** Added character-for-character template verification showing the original user template used `delay(2000)` for a 2-second interval. The PlatformIO source changed this to 5 seconds (`SENSOR_INTERVAL 5000`), but the Arduino conversion correctly restored the 2-second interval to match the user's working template as explicitly requested. Documented rationale in verification note.
+
+### Finding 2: French error message text unverified
+**Resolution:** Quoted the original user template verbatim and verified character-for-character match:
+- Error message: `"Erreur de lecture DHT11"` (exact match including accent)
+- Temperature output: `"Temperature : "` with space before colon (exact match, French typographic style)
+- Humidity output: `"Humidite : "` without accent on 'e' (exact match - template uses "Humidite" not "Humidité")
+- Units: `" C"` and `" %"` (exact match)
+
+### Finding 3: GPIO pin naming convention change undocumented
+**Resolution:** Added documentation in verification note explaining:
+- PlatformIO: `DHT_PIN` and `RELAY_PIN` (component-first naming)
+- Arduino: `PIN_DHT` and `PIN_RELAY` (pin-first naming)
+- Rationale: Arduino community convention favors pin-first naming for alphabetical grouping
+- Hardware-testing-guide.md references GPIO numbers directly (GPIO 4, GPIO 2) to avoid wiring confusion
+
+### Finding 4: .gitignore missing for certs.h
+**Resolution:** Created `firmware-hardened-arduino/.gitignore` with comprehensive documentation:
+- Template certs.h with placeholders IS tracked in Git (users need to receive it)
+- Backup files (certs.h.bak) are auto-excluded to prevent accidental key exposure
+- Instructions added for users to add certs.h to .git/info/exclude after pasting real keys
+- Rationale documented: template must be committed; users protect their modified copy
+- Updated certs.h header comments to reference .gitignore and security workflow
+- Updated hardware-testing-guide.md Section 6.2 with `.git/info/exclude` command
+
+All findings resolved. Code ready for user testing.
+

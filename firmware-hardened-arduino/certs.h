@@ -14,10 +14,13 @@
  * 
  * @security
  * ⚠️ IMPORTANT SECURITY NOTES:
- * 1. This template contains PLACEHOLDERS only
+ * 1. This template contains PLACEHOLDERS only - safe to commit to Git
  * 2. Replace placeholders with actual certificate content from pki/certs/
- * 3. NEVER commit this file with real private keys to Git
- * 4. Add certs.h to .gitignore if not already excluded
+ * 3. After pasting REAL private keys, protect your modified file:
+ *      echo "firmware-hardened-arduino/certs.h" >> .git/info/exclude
+ *    This prevents accidentally committing your private key in future commits
+ * 4. See firmware-hardened-arduino/.gitignore for detailed security instructions
+ * 5. Backup files (certs.h.bak) are auto-excluded by .gitignore
  * 
  * @usage
  * STEP 1: Generate PKI certificates

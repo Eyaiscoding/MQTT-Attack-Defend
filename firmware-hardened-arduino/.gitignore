@@ -1,0 +1,49 @@
+# ============================================================================
+# .gitignore for firmware-hardened-arduino/
+# ============================================================================
+# 
+# This directory contains the hardened MQTT firmware for Arduino IDE with
+# TLS/mTLS certificate support.
+#
+# ⚠️ IMPORTANT SECURITY NOTE:
+# The certs.h file is tracked as a TEMPLATE with placeholder PEM strings.
+# After you paste your REAL private key into certs.h, you should add it
+# to your personal .git/info/exclude file to prevent accidentally committing
+# your private key in future commits.
+#
+# To exclude certs.h locally without affecting the repository .gitignore:
+#   echo "firmware-hardened-arduino/certs.h" >> .git/info/exclude
+#
+# Or if working on a fork, add to your personal .gitignore:
+#   echo "firmware-hardened-arduino/certs.h" >> .gitignore
+#
+# ============================================================================
+
+# Arduino IDE build artifacts
+*.bin
+*.elf
+*.map
+
+# Backup files (may contain your real keys!)
+certs.h.bak
+*.bak
+*~
+
+# Platform-specific files
+.DS_Store
+Thumbs.db
+
+# ============================================================================
+# WHY certs.h IS NOT IN THIS .gitignore
+# ============================================================================
+#
+# The template certs.h must be committed to the repository so users receive
+# the file structure and instructions. It contains only placeholder PEM
+# strings, not real private keys.
+#
+# Users must manually protect their modified certs.h after pasting real keys.
+# This is intentional to avoid a "security by obscurity" false sense of safety.
+#
+# See hardware-testing-guide.md Section 6.2 for certificate pasting workflow.
+#
+# ============================================================================

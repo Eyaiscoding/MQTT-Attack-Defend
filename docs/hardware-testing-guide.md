@@ -468,6 +468,15 @@ MIIFazCCA1OgAwIBAgIUXXXXXXXXXXXXXXXXXXXXXXXXXXXwDQYJKoZIhvcNAQEL
 
 **Important:** Keep exact format - do not add or remove newlines or quotes.
 
+**Security step:** After pasting real private keys, protect your modified file from accidental commits:
+
+```bash
+# Exclude certs.h locally without affecting the repository .gitignore
+echo "firmware-hardened-arduino/certs.h" >> .git/info/exclude
+```
+
+This prevents accidentally committing your ESP32 private key when making future changes to the firmware.
+
 ### 6.3 Stop Phase 1 and Start Phase 2 Broker
 
 On Raspberry Pi:
