@@ -1,0 +1,52 @@
+name: mqtt-projet4
+x-app: &app
+  build:
+    context: .
+    dockerfile: dashboard/Dockerfile
+  depends_on:
+    - broker
+services:
+  broker:
+    image: eclipse-mosquitto:2.0.23
+    volumes:
+      - broker-logs:/mosquitto/log
+    # Both broker configs disable persistence. Keep the image's data mount ephemeral.
+    tmpfs:
+      - /mosquitto/data
+    logging:
+      options:
+        max-size: "5m"
+        max-file: "2"
+    networks:
+      default:
+        aliases:
+          - mqtt.projet4.local
+  dashboard:
+    <<: *app
+    environment:
+      MQTT_HOST: mqtt.projet4.local
+      DEVICE_SOURCE: ${DEVICE_SOURCE:-simulator}
+      HTTP_BIND: 0.0.0.0
+      HTTP_PORT: "8000"
+      DATA_DIR: /data
+      WEB_PASSWORD_FILE: /run/operator/password
+    ports:
+      - "127.0.0.1:8000:8000"
+    volumes:
+      - dashboard-data:/data
+      - broker-logs:/broker-logs:ro
+      - type: bind
+        source: ${WEB_PASSWORD_PATH:-./.local/operator-password}
+        target: /run/operator/password
+        read_only: true
+        bind:
+          create_host_path: false
+  simulator:
+    <<: *app
+    profiles: [sim]
+    command: ["python", "-m", "dashboard.simulator"]
+    environment:
+      MQTT_HOST: mqtt.projet4.local
+volumes:
+  broker-logs:
+  dashboard-data:

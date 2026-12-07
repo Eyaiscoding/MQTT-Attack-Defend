@@ -63,7 +63,7 @@ openssl genrsa -out ca.key 4096 2>/dev/null
 # Generate self-signed CA certificate
 openssl req -new -x509 -days $DAYS_CA -key ca.key -out ca.crt \
   -subj "/C=$COUNTRY/ST=$STATE/L=$CITY/O=$ORG/OU=$OU/CN=MQTT-CA-Root" \
-  -extensions v3_ca 2>/dev/null
+  -extensions v3_ca -addext "keyUsage = critical, keyCertSign, cRLSign" 2>/dev/null
 
 echo -e "${GREEN}✓${NC} CA certificate generated: ca.crt (valid for $DAYS_CA days)"
 echo -e "${GREEN}✓${NC} CA private key: ca.key\n"
@@ -93,6 +93,7 @@ OU = $OU
 CN = mqtt.projet4.local
 
 [v3_req]
+basicConstraints = critical,CA:FALSE
 keyUsage = keyEncipherment, dataEncipherment, digitalSignature
 extendedKeyUsage = serverAuth
 subjectAltName = @alt_names
@@ -129,6 +130,12 @@ echo -e "${YELLOW}[STEP 3/4]${NC} Generating ESP32 Client Certificate..."
 
 CLIENT_CN="esp32-node-01"
 
+cat > client_auth.cnf <<'EOF'
+basicConstraints = critical,CA:FALSE
+keyUsage = critical,digitalSignature
+extendedKeyUsage = clientAuth
+EOF
+
 # Generate client private key
 openssl genrsa -out esp32-client.key 2048 2>/dev/null
 
@@ -138,7 +145,7 @@ openssl req -new -key esp32-client.key -out esp32-client.csr \
 
 # Sign client certificate with CA
 openssl x509 -req -in esp32-client.csr -CA ca.crt -CAkey ca.key \
-  -CAcreateserial -out esp32-client.crt -days $DAYS_CERTS 2>/dev/null
+  -CAcreateserial -out esp32-client.crt -days $DAYS_CERTS -extfile client_auth.cnf 2>/dev/null
 
 # Clean up
 rm esp32-client.csr
@@ -164,10 +171,10 @@ openssl req -new -key dashboard-client.key -out dashboard-client.csr \
 
 # Sign dashboard client certificate with CA
 openssl x509 -req -in dashboard-client.csr -CA ca.crt -CAkey ca.key \
-  -CAcreateserial -out dashboard-client.crt -days $DAYS_CERTS 2>/dev/null
+  -CAcreateserial -out dashboard-client.crt -days $DAYS_CERTS -extfile client_auth.cnf 2>/dev/null
 
 # Clean up
-rm dashboard-client.csr ca.srl
+rm dashboard-client.csr ca.srl client_auth.cnf
 
 echo -e "${GREEN}✓${NC} Dashboard client certificate generated: dashboard-client.crt"
 echo -e "${GREEN}✓${NC} Dashboard client private key: dashboard-client.key"
@@ -180,24 +187,27 @@ echo -e "  Common Name: $DASHBOARD_CN\n"
 echo -e "${YELLOW}[VERIFICATION]${NC} Verifying certificate chain...\n"
 
 # Verify server certificate against CA
-if openssl verify -CAfile ca.crt server.crt >/dev/null 2>&1; then
+if openssl verify -x509_strict -purpose sslserver -CAfile ca.crt server.crt >/dev/null 2>&1; then
     echo -e "${GREEN}✓${NC} Server certificate: VALID"
 else
     echo -e "${RED}✗${NC} Server certificate: INVALID"
+    exit 1
 fi
 
 # Verify ESP32 client certificate against CA
-if openssl verify -CAfile ca.crt esp32-client.crt >/dev/null 2>&1; then
+if openssl verify -x509_strict -purpose sslclient -CAfile ca.crt esp32-client.crt >/dev/null 2>&1; then
     echo -e "${GREEN}✓${NC} ESP32 client certificate: VALID"
 else
     echo -e "${RED}✗${NC} ESP32 client certificate: INVALID"
+    exit 1
 fi
 
 # Verify dashboard client certificate against CA
-if openssl verify -CAfile ca.crt dashboard-client.crt >/dev/null 2>&1; then
+if openssl verify -x509_strict -purpose sslclient -CAfile ca.crt dashboard-client.crt >/dev/null 2>&1; then
     echo -e "${GREEN}✓${NC} Dashboard client certificate: VALID\n"
 else
     echo -e "${RED}✗${NC} Dashboard client certificate: INVALID\n"
+    exit 1
 fi
 
 ################################################################################

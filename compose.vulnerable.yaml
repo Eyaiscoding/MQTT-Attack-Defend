@@ -1,0 +1,13 @@
+services:
+  broker:
+    ports:
+      - "${LAB_BIND_IP:-127.0.0.1}:1883:1883"
+    volumes:
+      - ./broker-vulnerable/mosquitto.conf:/mosquitto/config/mosquitto.conf:ro
+  dashboard:
+    environment:
+      MQTT_MODE: vulnerable
+      BROKER_LOG: /broker-logs/vulnerable.log
+  simulator:
+    environment:
+      MQTT_MODE: vulnerable
