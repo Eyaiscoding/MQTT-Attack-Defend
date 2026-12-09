@@ -740,10 +740,10 @@ Expected: RSSI > -70 dBm for reliable connection.
 **Symptom:** `[MQTT] Connection failed, rc=-2` or `rc=-4`
 
 **Phase 1 (Port 1883):**
-1. Verify `MQTT_SERVER` is `172.20.10.2`
+1. Verify `MQTT_SERVER` matches your Pi 4's actual IP address
 2. Check broker is running: `docker ps` (should show `mosquitto` container)
 3. Check broker logs: `docker logs mosquitto`
-4. Test broker from Raspberry Pi: `mosquitto_sub -h 172.20.10.2 -p 1883 -t '#'`
+4. Test broker from Raspberry Pi: `mosquitto_sub -h <YOUR_PI_IP> -p 1883 -t '#'`
 5. Verify firewall allows port 1883
 
 **Phase 2 (Port 8883 TLS):**
@@ -805,12 +805,12 @@ Expected: RSSI > -70 dBm for reliable connection.
 2. Verify broker is running: `docker ps`
 3. Subscribe to topics on Raspberry Pi to verify data flow:
    ```bash
-   mosquitto_sub -h 172.20.10.2 -p 1883 -t 'iot/projet4/capteurs/temperature' -v
+   mosquitto_sub -h <YOUR_PI_IP> -p 1883 -t 'iot/projet4/capteurs/temperature' -v
    # Or port 8883 with certificates for Phase 2
    ```
 4. Check dashboard logs: `docker logs dashboard`
 5. Refresh dashboard page (Ctrl+F5)
-6. Verify dashboard environment variable `LAB_BIND_IP=172.20.10.2`
+6. Verify dashboard environment variable `LAB_BIND_IP=<YOUR_PI_IP>` is set correctly
 
 ### 8.6 TLS Certificate Errors
 
