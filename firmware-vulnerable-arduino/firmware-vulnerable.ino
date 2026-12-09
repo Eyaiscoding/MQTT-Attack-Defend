@@ -48,7 +48,10 @@
 #define YOUR_WIFI_PASSWORD "YourNetworkPassword"
 
 // MQTT Broker Configuration (Raspberry Pi)
-#define MQTT_SERVER "172.20.10.2"               // Raspberry Pi IP address
+// IMPORTANT: Replace with your Raspberry Pi's actual IP address.
+// On the Pi, run: hostname -I
+// Or use mDNS: "raspberrypi.local" (may not work on all networks)
+#define MQTT_SERVER "raspberrypi.local"  // or your Pi 4's IP address
 const int MQTT_PORT = 1883;                     // Non-encrypted MQTT port
 const char* MQTT_CLIENT_ID = "ESP32_Node_01";  // Unique client identifier
 

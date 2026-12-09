@@ -1,13 +1,13 @@
 # Hardware Testing Guide
 
 **SUP'COM MIT Project 4: MQTT Attack & Defense**  
-Complete testing workflow for ESP32 + Raspberry Pi 5 integration
+Complete testing workflow for ESP32 + Raspberry Pi 4 Model B integration
 
 ---
 
 ## Table of Contents
 
-1. [Raspberry Pi 5 Docker Setup](#1-raspberry-pi-5-docker-setup)
+1. [Raspberry Pi 4 Model B Docker Setup](#1-raspberry-pi-4-model-b-docker-setup)
 2. [Arduino IDE Setup](#2-arduino-ide-setup)
 3. [Hardware Wiring Verification](#3-hardware-wiring-verification)
 4. [Phase 1: Vulnerable Testing](#4-phase-1-vulnerable-testing)
@@ -18,14 +18,22 @@ Complete testing workflow for ESP32 + Raspberry Pi 5 integration
 
 ---
 
-## 1. Raspberry Pi 5 Docker Setup
+## 1. Raspberry Pi 4 Model B Docker Setup
 
 ### 1.1 Initial Environment Setup
 
-SSH into your Raspberry Pi 5 (via PuTTY or terminal):
+**Note:** Fresh Raspberry Pi OS install will receive a new DHCP IP. Check with `hostname -I` on the Pi, or use `raspberrypi.local` if mDNS is available on your network.
+
+SSH into your Raspberry Pi 4 Model B (via PuTTY or terminal):
 
 ```bash
-ssh pi@172.20.10.2
+# Find your Pi 4's IP address first (run on the Pi directly or check your router)
+hostname -I
+
+# Then connect via SSH (replace <YOUR_PI_IP> with actual IP)
+ssh pi@<YOUR_PI_IP>
+# Or try mDNS (if your network supports it):
+ssh pi@raspberrypi.local
 ```
 
 Navigate to the project directory:
@@ -39,7 +47,9 @@ cd ~/MQTT-Attack-Defend  # Or your project path
 Set the required environment variables for hardware mode:
 
 ```bash
-export LAB_BIND_IP=172.20.10.2
+# IMPORTANT: Replace with your Raspberry Pi 4's actual IP address
+# Find it with: hostname -I
+export LAB_BIND_IP=<YOUR_PI_IP>  # e.g., 192.168.1.145 or use raspberrypi.local
 export DEVICE_SOURCE=hardware
 export MQTT_CERT_DIR=./.local/hardware-pki
 ```
@@ -47,7 +57,8 @@ export MQTT_CERT_DIR=./.local/hardware-pki
 **Optional**: Add these to `~/.bashrc` for persistence:
 
 ```bash
-echo 'export LAB_BIND_IP=172.20.10.2' >> ~/.bashrc
+# Replace <YOUR_PI_IP> with your actual Pi 4's IP address
+echo 'export LAB_BIND_IP=<YOUR_PI_IP>' >> ~/.bashrc
 echo 'export DEVICE_SOURCE=hardware' >> ~/.bashrc
 echo 'export MQTT_CERT_DIR=./.local/hardware-pki' >> ~/.bashrc
 source ~/.bashrc
@@ -62,13 +73,13 @@ docker --version
 docker compose version
 ```
 
-If not installed, install Docker:
+If not installed, install Docker (compatible with Raspberry Pi OS 64-bit Bookworm on Pi 4):
 
 ```bash
 # Update package list
 sudo apt update
 
-# Install Docker
+# Install Docker using official convenience script
 curl -fsSL https://get.docker.com -o get-docker.sh
 sudo sh get-docker.sh
 
@@ -78,6 +89,8 @@ sudo usermod -aG docker $USER
 # Log out and back in, then verify
 docker --version
 ```
+
+**Note:** The Raspberry Pi 4 Model B has slightly lower CPU throughput than the Pi 5, but TLS handshake and MQTT broker performance for a single ESP32 node is virtually unaffected.
 
 ### 1.4 Phase 1: Start Vulnerable Broker
 
@@ -237,13 +250,16 @@ ESP32 DevKit V1
 #define YOUR_WIFI_PASSWORD "YourActualWiFiPassword"
 
 // MQTT Broker Configuration (Raspberry Pi)
-#define MQTT_SERVER "172.20.10.2"
+// IMPORTANT: Replace with your Raspberry Pi 4's actual IP address.
+// On the Pi, run: hostname -I
+// Or use mDNS: "raspberrypi.local" (may not work on all networks)
+#define MQTT_SERVER "raspberrypi.local"  // or your Pi 4's IP address
 ```
 
 Replace:
 - `YOUR_WIFI_SSID` with your Wi-Fi network name
 - `YOUR_WIFI_PASSWORD` with your Wi-Fi password
-- Confirm `MQTT_SERVER` is `172.20.10.2` (your Raspberry Pi IP)
+- Confirm `MQTT_SERVER` matches your Raspberry Pi 4's IP address (from `hostname -I`)
 
 ### 4.2 Upload Firmware to ESP32
 
@@ -271,10 +287,10 @@ SUP'COM Project 4: Attack & Defense
 [WIFI] Connecting to SSID: YourWiFi
 ..
 [WIFI] Connected in 2345 ms
-[WIFI] IP Address: 172.20.10.XXX
+[WIFI] IP Address: <YOUR_PI_NETWORK>.XXX
 [WIFI] Signal Strength (RSSI): -45 dBm
-[MQTT] Broker configured: 172.20.10.2:1883
-[MQTT] Attempting connection to 172.20.10.2:1883...
+[MQTT] Broker configured: <YOUR_PI_IP>:1883
+[MQTT] Attempting connection to <YOUR_PI_IP>:1883...
 [MQTT] Connected in 234 ms
 [MQTT] Client ID: ESP32_Node_01
 [MQTT] Subscribed to: iot/projet4/actionneurs/relais (QoS 1)
@@ -307,7 +323,8 @@ Temperature : 24.5 C | Humidite : 55.0 %
 SSH into the Raspberry Pi and run:
 
 ```bash
-mosquitto_pub -h 172.20.10.2 -p 1883 -t iot/projet4/actionneurs/relais -m "ON"
+# Replace <YOUR_PI_IP> with your actual Pi 4's IP address
+mosquitto_pub -h <YOUR_PI_IP> -p 1883 -t iot/projet4/actionneurs/relais -m "ON"
 ```
 
 **Expected:**
@@ -318,7 +335,7 @@ mosquitto_pub -h 172.20.10.2 -p 1883 -t iot/projet4/actionneurs/relais -m "ON"
 Turn OFF:
 
 ```bash
-mosquitto_pub -h 172.20.10.2 -p 1883 -t iot/projet4/actionneurs/relais -m "OFF"
+mosquitto_pub -h <YOUR_PI_IP> -p 1883 -t iot/projet4/actionneurs/relais -m "OFF"
 ```
 
 **Expected:**
@@ -327,21 +344,21 @@ mosquitto_pub -h 172.20.10.2 -p 1883 -t iot/projet4/actionneurs/relais -m "OFF"
 
 #### Method 2: Via Dashboard (see Section 7)
 
-Access dashboard at `http://172.20.10.2:8000` and click ON/OFF buttons.
+Access dashboard at `http://<YOUR_PI_IP>:8000` and click ON/OFF buttons.
 
 ### 4.5 Verify MQTT Topics
 
 Subscribe to all topics on the Raspberry Pi to see MQTT traffic:
 
 ```bash
-mosquitto_sub -h 172.20.10.2 -p 1883 -t '#' -v
+mosquitto_sub -h <YOUR_PI_IP> -p 1883 -t '#' -v
 ```
 
 **Expected output:**
 
 ```
 iot/projet4/capteurs/temperature {"temp":24.5,"hum":55.0,"uptime":5}
-iot/projet4/status {"state":"online","ip":"172.20.10.123","rssi":-45,"heap":234567,"uptime":5,"client_id":"ESP32_Node_01"}
+iot/projet4/status {"state":"online","ip":"<YOUR_PI_NETWORK>.XXX","rssi":-45,"heap":234567,"uptime":5,"client_id":"ESP32_Node_01"}
 iot/projet4/actionneurs/relais ON
 iot/projet4/actionneurs/relais/state {"relay":"ON","timestamp":10}
 ```
@@ -386,7 +403,7 @@ iot/projet4/actionneurs/relais/state {"relay":"ON","timestamp":10}
 From Raspberry Pi:
 
 ```bash
-mosquitto_pub -h 172.20.10.2 -p 1883 -t iot/projet4/actionneurs/relais -m "ON"
+mosquitto_pub -h <YOUR_PI_IP> -p 1883 -t iot/projet4/actionneurs/relais -m "ON"
 ```
 
 **Result:** Command succeeds without requiring username/password. LED toggles.
@@ -400,7 +417,7 @@ mosquitto_pub -h 172.20.10.2 -p 1883 -t iot/projet4/actionneurs/relais -m "ON"
 From Raspberry Pi:
 
 ```bash
-mosquitto_sub -h 172.20.10.2 -p 1883 -t '#' -v
+mosquitto_sub -h <YOUR_PI_IP> -p 1883 -t '#' -v
 ```
 
 **Result:** All MQTT traffic from all clients is visible.
@@ -506,7 +523,11 @@ Expected: Mosquitto listening on port `8883` with TLS.
 ```cpp
 #define YOUR_WIFI_SSID "YourActualWiFiName"
 #define YOUR_WIFI_PASSWORD "YourActualWiFiPassword"
-#define MQTT_SERVER "172.20.10.2"
+
+// IMPORTANT: Replace with your Raspberry Pi 4's actual IP address.
+// On the Pi, run: hostname -I
+// Or use mDNS: "raspberrypi.local" (may not work on all networks)
+#define MQTT_SERVER "raspberrypi.local"  // or your Pi 4's IP address
 ```
 
 3. Verify `certs.h` is in the same directory and contains actual certificates
@@ -536,8 +557,8 @@ TLS/mTLS Enabled - Port 8883
 [TLS]   - Client key: 2099 bytes
 [TLS] TLS client configured successfully
 
-[MQTT] Broker configured: 172.20.10.2:8883 (TLS enabled)
-[MQTT] Attempting TLS connection to 172.20.10.2:8883...
+[MQTT] Broker configured: <YOUR_PI_IP>:8883 (TLS enabled)
+[MQTT] Attempting TLS connection to <YOUR_PI_IP>:8883...
 [MQTT] Client ID (CN): esp32-node-01
 [HEAP] Free heap before TLS connection: 234567 bytes
 [MQTT] ✓ Connected in 1234 ms (includes TLS handshake)
@@ -560,6 +581,8 @@ TLS/mTLS Enabled - Port 8883
 - `[TLS] Client certificate: AUTHENTICATED` → ESP32 authenticated via mTLS
 - `[HEAP] TLS overhead: ~40000 bytes` → TLS memory cost (~40-60 KB)
 
+**Note:** The Raspberry Pi 4 Model B has slightly lower CPU throughput than the Pi 5, but TLS handshake times remain nearly identical (~700-1500ms) for this workload.
+
 ### 6.6 Test Relay Control (Phase 2)
 
 **Method 1: Via Dashboard** (easiest, see Section 7)
@@ -569,7 +592,7 @@ TLS/mTLS Enabled - Port 8883
 This requires the dashboard client certificate:
 
 ```bash
-mosquitto_pub -h 172.20.10.2 -p 8883 \
+mosquitto_pub -h <YOUR_PI_IP> -p 8883 \
   --cafile pki/certs/ca.crt \
   --cert pki/certs/dashboard-client.crt \
   --key pki/certs/dashboard-client.key \
@@ -579,7 +602,7 @@ mosquitto_pub -h 172.20.10.2 -p 8883 \
 **Without certificates (should FAIL):**
 
 ```bash
-mosquitto_pub -h 172.20.10.2 -p 8883 -t iot/projet4/actionneurs/relais -m "ON"
+mosquitto_pub -h <YOUR_PI_IP> -p 8883 -t iot/projet4/actionneurs/relais -m "ON"
 ```
 
 Expected error: `Connection refused` or `SSL handshake failed`.
@@ -644,8 +667,10 @@ Compare Phase 1 vs Phase 2 metrics from Serial Monitor:
 Open a web browser and navigate to:
 
 ```
-http://172.20.10.2:8000
+http://<YOUR_PI_IP>:8000
 ```
+
+Replace `<YOUR_PI_IP>` with your Raspberry Pi 4's actual IP address.
 
 ### 7.2 Login Credentials
 
@@ -811,7 +836,7 @@ Expected: RSSI > -70 dBm for reliable connection.
 
 4. **Check broker is using correct server certificate:**
    ```bash
-   openssl s_client -connect 172.20.10.2:8883 -CAfile pki/certs/ca.crt
+   openssl s_client -connect <YOUR_PI_IP>:8883 -CAfile pki/certs/ca.crt
    ```
    Expected: `Verify return code: 0 (ok)`
 
