@@ -1,0 +1,35 @@
+{
+  "id": "FEAT-001",
+  "type": "feat",
+  "description": "Convert firmware-vulnerable PlatformIO project to Arduino IDE .ino sketch. Port main.cpp to firmware-vulnerable.ino, replace PlatformIO-specific headers with Arduino equivalents, add user-configurable #define block (YOUR_WIFI_SSID, YOUR_WIFI_PASSWORD, MQTT_SERVER 172.20.10.2), preserve exact MQTT topics/JSON structure from mqtt-contract.md, maintain DHT11 on GPIO 4 and onboard LED on GPIO 2, Serial 115200 baud, and ensure compilation succeeds without PlatformIO dependencies.",
+  "status": "pending",
+  "steps": [
+    "Create firmware-vulnerable-arduino/firmware-vulnerable.ino by copying structure from c:\\Users\\user\\Desktop\\Projet IOT\\MQTT-Attack&Defend\\firmware-vulnerable\\src\\main.cpp",
+    "Replace #include <Arduino.h> with nothing (implicit in .ino), keep #include <WiFi.h>, <PubSubClient.h>, <DHT.h>, <ArduinoJson.h>",
+    "Add prominent user configuration block at top with #define YOUR_WIFI_SSID, YOUR_WIFI_PASSWORD as string placeholders and #define MQTT_SERVER \"172.20.10.2\" (matching task IP from user request)",
+    "Preserve const char* declarations for MQTT_BROKER (use MQTT_SERVER), MQTT_PORT 1883, MQTT_CLIENT_ID \"ESP32_Node_01\", all four topic constants matching mqtt-contract.md exactly",
+    "Keep #define DHT_PIN 4, DHT_TYPE DHT11, RELAY_PIN 2, SENSOR_INTERVAL 5000, RECONNECT_DELAY 5000, WIFI_TIMEOUT 10000, BENCHMARK_MODE 0",
+    "Port all function implementations unchanged: setupWiFi(), reconnectWiFi(), reconnectMQTT(), mqttCallback(), publishSensorData(), publishStatus(), controlRelay(), publishRelayState()",
+    "Preserve JSON payload structure: sensor topic uses StaticJsonDocument<200> with temp/hum/uptime, status uses state/ip/rssi/heap/uptime/client_id, relay state uses relay/timestamp",
+    "Ensure Serial.begin(115200) in setup(), detailed connection status messages, and [WIFI]/[MQTT]/[DHT11]/[RELAY] log prefixes for debugging",
+    "Verify no PlatformIO-specific constructs remain (no PROGMEM for vulnerable firmware, no extra scripts, standard Arduino WiFi/PubSubClient API only)"
+  ],
+  "acceptance_criteria": [
+    "firmware-vulnerable-arduino/firmware-vulnerable.ino exists and compiles without errors in Arduino IDE for ESP32 board",
+    "Sketch includes clear user config block with YOUR_WIFI_SSID, YOUR_WIFI_PASSWORD, and MQTT_SERVER placeholders prominently commented",
+    "All MQTT topics match docs/mqtt-contract.md: iot/projet4/capteurs/temperature, iot/projet4/status, iot/projet4/actionneurs/relais, iot/projet4/actionneurs/relais/state",
+    "GPIO pins match specification: DHT_PIN 4, RELAY_PIN 2",
+    "Client ID is ESP32_Node_01 (vulnerable phase convention)",
+    "Serial baud is 115200",
+    "Code structure mirrors main.cpp logic: Wi-Fi connection with timeout, MQTT reconnect loop, 5-second sensor interval, relay ON/OFF/1/0 handling, QoS 0 for sensors, QoS 1 for relay subscription"
+  ],
+  "verification": [
+    "Open Arduino IDE 2.x, load firmware-vulnerable-arduino/firmware-vulnerable.ino",
+    "Select board: ESP32 Dev Module (or ESP32 DevKit V1) from Tools > Board > esp32",
+    "Verify sketch compiles: Sketch > Verify/Compile. Expect 0 errors.",
+    "Check compilation output includes WiFi, PubSubClient, DHT, ArduinoJson libraries linked",
+    "Inspect Serial Monitor setup shows 115200 baud configured"
+  ],
+  "blocked_reason": null,
+  "findings": ""
+}

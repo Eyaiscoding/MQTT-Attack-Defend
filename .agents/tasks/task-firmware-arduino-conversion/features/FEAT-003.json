@@ -1,0 +1,39 @@
+{
+  "id": "FEAT-003",
+  "type": "docs",
+  "description": "Create certs.h certificate template for hardened firmware and comprehensive hardware testing guide. The certs.h file provides PROGMEM PEM string templates with paste instructions referencing pki/generate_certs scripts. The hardware-testing-guide.md synthesizes deployment.md, hardware-checklist.md, and compose configs into a step-by-step manual covering Raspberry Pi Docker setup, Arduino IDE library installation (PubSubClient 2.8, ArduinoJson 6.21.5), wiring verification, Phase 1/Phase 2 testing procedures, attack demonstrations (Wireshark, unauthorized pub, MITM concepts), dashboard access, and troubleshooting.",
+  "status": "pending",
+  "steps": [
+    "Create firmware-hardened-arduino/certs.h based on c:\\Users\\user\\Desktop\\Projet IOT\\MQTT-Attack&Defend\\firmware-hardened\\src\\certs.h.example structure",
+    "Define three const char*[] PROGMEM constants: CA_CERT, CLIENT_CERT, CLIENT_KEY with R\"EOF(... -----BEGIN CERTIFICATE----- placeholder -----END CERTIFICATE----- ...)EOF\" syntax",
+    "Add prominent header comment block explaining: (1) Copy ca.crt content from pki/certs/ or .local/hardware-pki/ after running c:\\Users\\user\\Desktop\\Projet IOT\\MQTT-Attack&Defend\\pki\\generate_certs.ps1 (Windows) or generate_certs.sh (Pi/Linux). (2) Copy esp32-client.crt to CLIENT_CERT. (3) Copy esp32-client.key to CLIENT_KEY. (4) Warn to never commit real private keys to Git.",
+    "Add #define size macros: CA_CERT_SIZE, CLIENT_CERT_SIZE, CLIENT_KEY_SIZE, TOTAL_CERT_SIZE for diagnostics",
+    "Create docs/hardware-testing-guide.md with 8 sections as specified in task deliverables",
+    "Section 1 (Raspberry Pi Docker Setup): Document docker compose -f compose.yaml -f compose.vulnerable.yaml up -d --build --wait for Phase 1, docker compose -f compose.yaml -f compose.hardened.yaml up -d --build --wait for Phase 2, include environment variables LAB_BIND_IP=172.20.10.2 (from user request), DEVICE_SOURCE=hardware, MQTT_CERT_DIR=./.local/hardware-pki",
+    "Section 2 (Arduino IDE Setup): ESP32 board manager URL https://espressif.github.io/arduino-esp32/package_esp32_index.json, install ESP32 by Espressif Systems, install libraries via Library Manager: PubSubClient 2.8, ArduinoJson 6.21.5, DHT sensor library, Adafruit Unified Sensor",
+    "Section 3 (Wiring Verification): DHT11 VCC to 3V3, DATA to GPIO 4 (10kΩ pull-up recommended), GND to GND. Onboard LED on GPIO 2 (no external relay wiring needed per user request). Confirm ESP32 DevKit V1 USB connection.",
+    "Section 4 (Phase 1 Testing): Edit YOUR_WIFI_SSID/PASSWORD and MQTT_SERVER in firmware-vulnerable.ino, upload via Arduino IDE, open Serial Monitor 115200 baud, verify [WIFI] Connected, [MQTT] Connected on port 1883, [DHT11] readings every 5s, dashboard at http://172.20.10.2:8000 (user operator + .local/operator-password), test ON/OFF commands and observe GPIO 2 LED + Serial [RELAY] logs",
+    "Section 5 (Attack Demonstrations): Wireshark capture filter tcp.port==1883 shows plaintext JSON. Unauthorized publish: mosquitto_pub -h 172.20.10.2 -p 1883 -t iot/projet4/actionneurs/relais -m ON (succeeds, no auth). Wildcard subscription: mosquitto_sub -h 172.20.10.2 -p 1883 -t '#' (sees all traffic). MitM concept explanation (ARP spoofing, payload modification—demo on isolated lab network only).",
+    "Section 6 (Phase 2 TLS/mTLS Testing): Paste certificates into certs.h per instructions, docker compose down vulnerable stack, start hardened stack with compose.hardened.yaml, upload firmware-hardened.ino, verify Serial shows [TLS] Handshake successful, [MQTT] Connected on port 8883, TLS handshake time ~700-1500ms, heap usage ~40-60KB TLS overhead. Test dashboard commands again. Wireshark on tcp.port==8883 shows encrypted Application Data (not plaintext). Attempt unauthorized mosquitto_pub without certs (fails with connection error).",
+    "Section 7 (Dashboard Access): http://172.20.10.2:8000 (port 8000 per hardware-checklist). Login operator. Explain temperature/humidity display, relay control buttons, last reported state, and Mode: Vulnerable vs Mode: Hardened indicator.",
+    "Section 8 (Troubleshooting): No Wi-Fi: check SSID/password, signal strength (Serial shows RSSI). No MQTT connection: check broker IP, port (1883 vs 8883), Docker ps, broker logs. No sensor data: verify DHT11 wiring, 10kΩ pull-up, Serial [DHT11] error messages. Relay not working: verify GPIO 2 LED visible, check dashboard shows recent telemetry (< 16s old per hardware-checklist), confirm Serial [RELAY] state published. TLS errors: verify certificate CN matches client ID, check Pi clock vs ESP32 time (NTP or manual), verify ca.crt matches between broker and ESP32 certs.h, check SAN for broker IP/hostname, openssl verify commands from hardware-checklist.md."
+  ],
+  "acceptance_criteria": [
+    "firmware-hardened-arduino/certs.h exists with CA_CERT, CLIENT_CERT, CLIENT_KEY PROGMEM templates and clear paste instructions referencing pki/generate_certs.ps1 and .sh",
+    "docs/hardware-testing-guide.md exists with all 8 sections covering Docker, Arduino IDE, wiring, Phase 1, attacks, Phase 2, dashboard, and troubleshooting",
+    "Guide uses actual file paths from c:\\Users\\user\\Desktop\\Projet IOT\\MQTT-Attack&Defend worktree",
+    "IP addresses and ports match user request: 172.20.10.2 for MQTT_SERVER, 1883 for vulnerable, 8883 for hardened, dashboard on :8000",
+    "Library versions specified: PubSubClient 2.8, ArduinoJson 6.21.5 (from platformio.ini)",
+    "Attack scenarios reference Wireshark tcp.port filters, mosquitto_pub/sub commands, and isolated lab network warnings",
+    "Troubleshooting section synthesizes common issues from hardware-checklist.md and deployment patterns"
+  ],
+  "verification": [
+    "Check firmware-hardened-arduino/certs.h exists and contains CA_CERT, CLIENT_CERT, CLIENT_KEY with PEM placeholders and PROGMEM qualifiers",
+    "Grep certs.h for 'generate_certs.ps1' and 'generate_certs.sh' to confirm script references present",
+    "Check docs/hardware-testing-guide.md exists and has sections: Pi Docker, Arduino IDE, Wiring, Phase 1, Attacks, Phase 2, Dashboard, Troubleshooting",
+    "Grep hardware-testing-guide.md for 'PubSubClient', 'ArduinoJson', '172.20.10.2', '1883', '8883', 'GPIO 4', 'GPIO 2' to confirm key details present",
+    "Validate markdown renders correctly (headers, code blocks, lists) by viewing in VSCode or GitHub preview"
+  ],
+  "blocked_reason": null,
+  "findings": ""
+}

@@ -1,0 +1,37 @@
+{
+  "id": "FEAT-002",
+  "type": "feat",
+  "description": "Convert firmware-hardened PlatformIO project to Arduino IDE .ino sketch with TLS/mTLS support. Port main.cpp to firmware-hardened.ino, integrate WiFiClientSecure for port 8883, create certs.h template from certs.h.example with paste instructions, add TLS performance metrics (millis() handshake time, ESP.getFreeHeap() RAM usage) to Serial output, use client ID esp32-node-01 (matches cert CN), and ensure compilation succeeds with identical MQTT contract as vulnerable firmware.",
+  "status": "pending",
+  "steps": [
+    "Create firmware-hardened-arduino/firmware-hardened.ino by copying structure from c:\\Users\\user\\Desktop\\Projet IOT\\MQTT-Attack&Defend\\firmware-hardened\\src\\main.cpp",
+    "Add #include <WiFiClientSecure.h> after <WiFi.h>, remove #include <Arduino.h>, keep PubSubClient, DHT, ArduinoJson",
+    "Add #include \"certs.h\" near top (after standard library includes)",
+    "Add user configuration block: #define YOUR_WIFI_SSID, YOUR_WIFI_PASSWORD, #define MQTT_SERVER \"172.20.10.2\" (default from user request)",
+    "Set const char* MQTT_BROKER to MQTT_SERVER, const int MQTT_PORT 8883 (TLS port), const char* MQTT_CLIENT_ID \"esp32-node-01\" (lowercase with hyphens to match cert CN per mqtt-contract.md)",
+    "Keep all four topic constants identical to FEAT-001: iot/projet4/capteurs/temperature, iot/projet4/status, iot/projet4/actionneurs/relais, iot/projet4/actionneurs/relais/state",
+    "Port setupTLS() function with espClient.setCACert(CA_CERT), espClient.setCertificate(CLIENT_CERT), espClient.setPrivateKey(CLIENT_KEY), and Serial logging of cert sizes",
+    "Port reconnectMQTT() with TLS handshake timing: unsigned long startTime = millis() before connect, mqttConnectTime = millis() - startTime after success, log TLS handshake time and heap before/after connection",
+    "Enhance publishStatus() to include \"tls\": true and \"tls_handshake_ms\": tlsHandshakeTime in JSON payload",
+    "Port all other functions unchanged from vulnerable firmware: setupWiFi, publishSensorData, mqttCallback, controlRelay, publishRelayState",
+    "Preserve BENCHMARK_MODE 0 default and conditional CSV output logic for future TLS performance analysis"
+  ],
+  "acceptance_criteria": [
+    "firmware-hardened-arduino/firmware-hardened.ino exists and compiles without errors in Arduino IDE for ESP32 board",
+    "Sketch uses WiFiClientSecure and port 8883",
+    "Client ID is esp32-node-01 (lowercase, hyphenated, matches cert CN requirement)",
+    "certs.h is included and setupTLS() calls setCACert/setCertificate/setPrivateKey",
+    "TLS metrics logged to Serial: connection time in ms, free heap before/after, TLS handshake duration",
+    "MQTT topics and JSON payloads identical to vulnerable firmware except status includes tls: true and tls_handshake_ms",
+    "GPIO pins identical: DHT_PIN 4, RELAY_PIN 2"
+  ],
+  "verification": [
+    "Open Arduino IDE 2.x, load firmware-hardened-arduino/firmware-hardened.ino",
+    "Select board: ESP32 Dev Module from Tools > Board > esp32",
+    "Verify sketch compiles: Sketch > Verify/Compile. Expect 0 errors (certs.h with placeholder values must exist).",
+    "Check compilation output includes WiFiClientSecure, PubSubClient, DHT, ArduinoJson",
+    "Grep firmware-hardened.ino for setCACert, setCertificate, setPrivateKey, mqttConnectTime, ESP.getFreeHeap() to confirm TLS instrumentation present"
+  ],
+  "blocked_reason": null,
+  "findings": ""
+}

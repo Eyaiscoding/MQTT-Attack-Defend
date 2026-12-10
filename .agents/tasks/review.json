@@ -1,0 +1,21 @@
+{
+  "verdict": "APPROVED",
+  "findings": [
+    {
+      "issue": "Status QoS mismatch between vulnerable and hardened",
+      "detail": "Vulnerable publishes status with QoS 0 (mqttClient.publish(TOPIC_STATUS, jsonBuffer, true) defaults to QoS 0), hardened comments claim QoS 1 but code shows QoS 0. If the contract expects QoS 0 for status (which is what the code implements), the hardened comment claiming 'QoS 1' is misleading. Confirm contract requirement and fix comment or add QoS parameter.",
+      "confidence": "confirmed"
+    },
+    {
+      "issue": "Sensor interval discrepancy between contract and Arduino firmware",
+      "detail": "MQTT contract states 'Les mesures arrivent environ toutes les cinq secondes' (measurements every 5 seconds), but Arduino .ino files set SENSOR_INTERVAL 2000 (2 seconds). Verification note justifies this as restoring the user template's delay(2000), but the contract was written for the PlatformIO source with 5-second intervals. Either update the contract to reflect 2-second intervals for Arduino firmware or explain the divergence in a comment.",
+      "confidence": "confirmed"
+    },
+    {
+      "issue": "Certificate verification mode not explicitly set",
+      "detail": "Hardened firmware calls espClient.setCACert(), setCertificate(), setPrivateKey() but never calls espClient.setInsecure(false) or verifies that certificate validation is enabled by default. ESP32 WiFiClientSecure may allow insecure mode if CA cert verification is not explicitly enforced. Add espClient.setInsecure(false) after loading certificates to guarantee verification is active.",
+      "confidence": "likely"
+    }
+  ],
+  "reviewDoc": "c:\\Users\\user\\Desktop\\Projet IOT\\MQTT-Attack&Defend\\.agents\\tasks\\review.md"
+}

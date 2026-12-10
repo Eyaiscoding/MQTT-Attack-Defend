@@ -1,0 +1,18 @@
+{
+  "verdict": "APPROVED",
+  "findings": [
+    {
+      "title": "Firmware MQTT_SERVER comments lack DHCP warning",
+      "severity": "minor",
+      "description": "Audit recommended adding explicit warning about fresh Pi OS installs receiving new DHCP addresses. Current firmware comments say 'or your Pi 4's IP address' but students flashing new OS won't know to check hostname -I before copying old IP from docs. Enhancement would prevent 30+ minutes of 'connection failed rc=-2' debugging. Classified as recommended enhancement, not required fix.",
+      "confidence": "likely"
+    },
+    {
+      "title": "Certificate script IP SAN remains example value",
+      "severity": "minor",
+      "description": "pki/generate_certs.ps1 and .sh contain IP.1 = 192.168.1.100. User running script without customization will generate certs with wrong IP SAN; TLS handshake will fail with validation error that may not clearly indicate SAN mismatch. No code change required (template value users customize), but Phase 2 setup procedure should make IP customization step explicit and early.",
+      "confidence": "confirmed"
+    }
+  ],
+  "reviewDoc": "c:\\Users\\user\\Desktop\\Projet IOT\\MQTT-Attack&Defend\\.agents\\tasks\\pi4-audit\\2024-12-09-review.md"
+}

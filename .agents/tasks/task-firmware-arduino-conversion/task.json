@@ -1,0 +1,7 @@
+{
+  "task_id": "task-firmware-arduino-conversion",
+  "task_description": "Convert PlatformIO ESP32 MQTT firmware (vulnerable and hardened phases) to Arduino IDE .ino format with Wi-Fi integration, user-configurable constants, and comprehensive hardware testing documentation",
+  "status": "pending",
+  "feature_order": ["FEAT-001", "FEAT-002", "FEAT-003"],
+  "blocked_reason": null
+}

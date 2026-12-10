@@ -1,0 +1,26 @@
+{
+  "project_type": "SUP'COM IoT Security Project: ESP32 firmware + Raspberry Pi Mosquitto broker + Flask dashboard. PlatformIO project converted to Arduino IDE for student hardware access.",
+  "language": "C++ (Arduino framework for ESP32)",
+  "build_system": "Arduino IDE 2.x (replacing PlatformIO). No makefile or npm. Compile via IDE GUI or arduino-cli.",
+  "test_framework": "No automated firmware tests. Verification via physical hardware: ESP32 DevKit V1 + DHT11 sensor + onboard LED + Serial Monitor output + Docker Compose broker/dashboard + manual MQTT interaction.",
+  "build_command": "Arduino IDE: Sketch > Verify/Compile. CLI: arduino-cli compile --fqbn esp32:esp32:esp32 <sketch-dir>",
+  "test_command": "No unit tests. Integration test: (1) Start Docker broker/dashboard on Raspberry Pi with docker compose -f compose.yaml -f compose.vulnerable.yaml up for Phase 1 or compose.hardened.yaml for Phase 2. (2) Upload firmware via Arduino IDE. (3) Open Serial Monitor at 115200 baud. (4) Verify Wi-Fi connection, MQTT connection, sensor readings every 5s, relay ON/OFF commands from dashboard at http://<pi-ip>:8000, and TLS handshake metrics in Phase 2.",
+  "verification_instructions": "Per-feature verification uses Serial Monitor output validation and manual MQTT testing. No automated pytest or unittest available for firmware. Full integration requires Raspberry Pi Docker stack (broker + dashboard) which is NOT started during planning/coding—only validate sketch compilation succeeds and code structure matches PlatformIO logic.",
+  "snapshot_or_generated_files": null,
+  "environment_constraints": "Windows workstation. Git Bash available. Arduino IDE 2.x installed (or arduino-cli). ESP32 board support via https://espressif.github.io/arduino-esp32/package_esp32_index.json. PlatformIO projects exist under firmware-vulnerable/ and firmware-hardened/ but should NOT be modified—new Arduino sketches go into firmware-vulnerable-arduino/ and firmware-hardened-arduino/. Physical ESP32 + Raspberry Pi 4 Model B required for final integration but NOT for sketch creation/compilation.",
+  "contribution_requirements": "No AGENTS.md or CONTRIBUTING.md found. Implicit requirements: (1) Preserve exact MQTT contract from docs/mqtt-contract.md. (2) Match GPIO pins: DHT11 on GPIO 4, onboard LED on GPIO 2. (3) Serial baud 115200. (4) User-configurable #define block at top of .ino: YOUR_WIFI_SSID, YOUR_WIFI_PASSWORD, MQTT_SERVER (default raspberrypi.local or user's actual Pi 4 IP). (5) Hardened firmware uses client ID esp32-node-01 (matches cert CN), vulnerable uses ESP32_Node_01. (6) TLS metrics logged to Serial: millis() for handshake, ESP.getFreeHeap() for RAM. (7) All paths absolute when referencing worktree files.",
+  "key_patterns": "PlatformIO main.cpp structure: Arduino.h include, WiFi setup with WIFI_STA mode, PubSubClient for MQTT, DHT library, ArduinoJson StaticJsonDocument<200> for sensor payloads, QoS 0 for sensor data, QoS 1 for relay commands, retained flags on status and relay state topics. Hardened adds WiFiClientSecure with setCACert/setCertificate/setPrivateKey, certs.h with PROGMEM PEM constants, TLS performance logging, and BENCHMARK_MODE conditional compilation. Both firmwares use identical topic structure, JSON keys, and relay control logic (ON/OFF/1/0 case-insensitive). Config block at top uses const char* for strings and #define for pins/intervals.",
+  "relevant_files": [
+    "c:\\Users\\user\\Desktop\\Projet IOT\\MQTT-Attack&Defend\\firmware-vulnerable\\src\\main.cpp",
+    "c:\\Users\\user\\Desktop\\Projet IOT\\MQTT-Attack&Defend\\firmware-hardened\\src\\main.cpp",
+    "c:\\Users\\user\\Desktop\\Projet IOT\\MQTT-Attack&Defend\\firmware-hardened\\src\\certs.h.example",
+    "c:\\Users\\user\\Desktop\\Projet IOT\\MQTT-Attack&Defend\\docs\\mqtt-contract.md",
+    "c:\\Users\\user\\Desktop\\Projet IOT\\MQTT-Attack&Defend\\docs\\hardware-checklist.md",
+    "c:\\Users\\user\\Desktop\\Projet IOT\\MQTT-Attack&Defend\\firmware-vulnerable\\platformio.ini",
+    "c:\\Users\\user\\Desktop\\Projet IOT\\MQTT-Attack&Defend\\firmware-hardened\\platformio.ini",
+    "c:\\Users\\user\\Desktop\\Projet IOT\\MQTT-Attack&Defend\\README.md",
+    "c:\\Users\\user\\Desktop\\Projet IOT\\MQTT-Attack&Defend\\compose.vulnerable.yaml",
+    "c:\\Users\\user\\Desktop\\Projet IOT\\MQTT-Attack&Defend\\compose.hardened.yaml"
+  ],
+  "directory_structure": "firmware-vulnerable/ and firmware-hardened/ contain PlatformIO projects (src/main.cpp, platformio.ini). docs/ holds MQTT contract, hardware checklist, deployment guide. pki/ has certificate generation scripts (generate_certs.ps1 / .sh). broker-vulnerable/ and broker-hardened/ have Mosquitto configs. dashboard/ is Flask app. compose.yaml + compose.vulnerable.yaml / compose.hardened.yaml orchestrate Docker services. New Arduino sketches will be created at firmware-vulnerable-arduino/firmware-vulnerable.ino and firmware-hardened-arduino/firmware-hardened.ino + firmware-hardened-arduino/certs.h."
+}
